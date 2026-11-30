@@ -224,26 +224,32 @@ class Iti67RouteBuilder extends MagRouteBuilder {
         };
     }
 
+    // The lists of a QueryResponse can be immutable (e.g. List.of() on an unmarshalled error
+    // response), so the answers are merged into a new QueryResponse, not into one of them.
     private QueryResponse mergeResponses(final @Nullable QueryResponse response18, final @Nullable QueryResponse response38) {
-        if (response18 != null && response38 != null) {
-            response18.getDocumentEntries().addAll(response38.getDocumentEntries());
-            response18.getErrors().addAll(response38.getErrors());
-            response18.getDocuments().addAll(response38.getDocuments());
-            response18.getReferences().addAll(response38.getReferences());
-            response18.getAssociations().addAll(response38.getAssociations());
-            response18.getSubmissionSets().addAll(response38.getSubmissionSets());
-            return response18;
-        } else if (response18 != null) {
-            response18.getErrors().add(this.communityNotReached("external communities"));
-            return response18;
-        } else if (response38 != null) {
-            response38.getErrors().add(this.communityNotReached("internal community"));
-            return response38;
-        }
-
         final var response = new QueryResponse();
-        response.getErrors().add(this.communityNotReached("internal and external communities"));
+        if (response18 != null && response38 != null) {
+            copyInto(response, response18);
+            copyInto(response, response38);
+        } else if (response18 != null) {
+            copyInto(response, response18);
+            response.getErrors().add(this.communityNotReached("external communities"));
+        } else if (response38 != null) {
+            copyInto(response, response38);
+            response.getErrors().add(this.communityNotReached("internal community"));
+        } else {
+            response.getErrors().add(this.communityNotReached("internal and external communities"));
+        }
         return response;
+    }
+
+    private static void copyInto(final QueryResponse target, final QueryResponse source) {
+        target.getDocumentEntries().addAll(source.getDocumentEntries());
+        target.getErrors().addAll(source.getErrors());
+        target.getDocuments().addAll(source.getDocuments());
+        target.getReferences().addAll(source.getReferences());
+        target.getAssociations().addAll(source.getAssociations());
+        target.getSubmissionSets().addAll(source.getSubmissionSets());
     }
 
     private ErrorInfo communityNotReached(final String communityName) {
