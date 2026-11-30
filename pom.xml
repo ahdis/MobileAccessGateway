@@ -230,6 +230,14 @@
             <artifactId>camel-jackson</artifactId>
             <version>${camel-version}</version>
         </dependency>
+
+        <!-- Registers CamelHttpTransportServlet, which serves the routes that consume from the
+             Camel servlet component (the IUA route, /camel/assertion). -->
+        <dependency>
+            <groupId>org.apache.camel.springboot</groupId>
+            <artifactId>camel-servlet-starter</artifactId>
+            <version>${camel-version}</version>
+        </dependency>
     </dependencies>
 
     <build>
