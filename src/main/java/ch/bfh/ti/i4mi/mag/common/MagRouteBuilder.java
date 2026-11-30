@@ -44,10 +44,24 @@ public abstract class MagRouteBuilder extends RouteBuilder {
     protected String buildOutgoingEndpoint(final String scheme,
                                            final String uri,
                                            final boolean useTls) {
+        final var endpoint = buildEndpoint(scheme, uri, useTls, this.magProps.getAtna().isAuditEnabled());
+        log.trace("Built endpoint: {}", endpoint);
+        return endpoint;
+    }
+
+    /**
+     * Shared with {@link PatientIdMappingService}, which is not a {@link MagRouteBuilder} subclass
+     * but must use the same URI-construction convention as every other outgoing endpoint built
+     * from {@code mag.xds.*}/{@code mag.mpi.*} config values.
+     */
+    public static String buildEndpoint(final String scheme,
+                                       final String uri,
+                                       final boolean useTls,
+                                       final boolean auditEnabled) {
         final var builder = UriComponentsBuilder.fromUriString(uri)
                 .scheme(scheme)
                 .queryParam("secure", String.valueOf(useTls))
-                .queryParam("audit", String.valueOf(this.magProps.getAtna().isAuditEnabled()));
+                .queryParam("audit", String.valueOf(auditEnabled));
 
         if (useTls) {
             builder.queryParam("sslContextParameters", "#" + BEAN_TLS_CONTEXT_WS);
@@ -57,9 +71,7 @@ public abstract class MagRouteBuilder extends RouteBuilder {
 //        "&inFaultInterceptors=#soapResponseLogger"+
 //        "&outInterceptors=#soapRequestLogger" +
 //        "&outFaultInterceptors=#soapRequestLogger";
-        final var endpoint = builder.build().toUriString().replace(":/", "://");
-        log.trace("Built endpoint: {}", endpoint);
-        return endpoint;
+        return builder.build().toUriString().replace(":/", "://");
     }
 
     protected Processor errorFromException() {

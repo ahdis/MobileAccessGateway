@@ -1,6 +1,6 @@
 package ch.bfh.ti.i4mi.mag.common;
 
-import ch.bfh.ti.i4mi.mag.config.props.MagMpiProps;
+import ch.bfh.ti.i4mi.mag.config.props.MagProps;
 import net.ihe.gazelle.hl7v3.datatypes.II;
 import org.apache.camel.CamelContext;
 import org.apache.camel.CamelContextAware;
@@ -40,13 +40,15 @@ public class PatientIdMappingService implements CamelContextAware {
     private ProducerTemplate producerTemplate;
     private final String pixv3Endpoint;
 
-    public PatientIdMappingService(final MagMpiProps mpiProps) {
+    public PatientIdMappingService(final MagProps magProps) {
+        final var mpiProps = magProps.getMpi();
         this.cache = new PassiveExpiringMap<>(5, TimeUnit.MINUTES);
         this.xadMpiOid = mpiProps.getOids().getMpiPid();
-        this.pixv3Endpoint = "pixv3-iti45://%s?secure=%s&audit=%s".formatted(
+        this.pixv3Endpoint = MagRouteBuilder.buildEndpoint(
+                "pixv3-iti45",
                 mpiProps.getIti45(),
-                String.valueOf(mpiProps.isHttps()),
-                String.valueOf(true)
+                mpiProps.isHttps(),
+                magProps.getAtna().isAuditEnabled()
         );
 
         this.pixv3Sender = new Device();
